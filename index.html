@@ -451,6 +451,9 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 function einde_splash(){G.state='menu';toon('menu')}
 
 /* ---------- logica ---------- */
+// stof komt onder de poten vandaan (links/rechts van het lichaam) en wordt onder de dino getekend
+function stof(l,v){const z=Math.random()<.5?-1:1,r=me.d.r,ca=Math.cos(me.a),sa=Math.sin(me.a),f=rr(-.25,.35);
+  parts.push({x:me.x+ca*r*f-sa*z*r*.55,y:me.y+sa*r*f+ca*z*r*.55,vx:rr(-v,v)-ca*12,vy:rr(-v,v)-sa*12,l,c:'#a89468',r:rr(3,6),o:1})}
 function bloed(x,y,c,n=8){for(let i=0;i<n;i++)parts.push({x,y,vx:rr(-90,90),vy:rr(-90,90),l:.6,c,r:rr(2,5)})}
 const aanvalNu=o=>o.att>0?{type:AANVAL[o.d.id],p:clamp(1-o.att/DUUR[AANVAL[o.d.id]],0,1)}:null;
 function aanval(){
@@ -468,7 +471,7 @@ function binnenBereik(o,or,t,p){
 function treffers(t,p){
   const nieuw=(o,or)=>!me.geraakt.has(o)&&binnenBereik(o,or,t,p)&&me.geraakt.add(o);
   for(const q of prooien)if(nieuw(q,10)){q.hp=0;me.eten=Math.min(100,me.eten+35);me.hp=Math.min(maxHp(),me.hp+25);G.punten+=15;floater(q.x,q.y,'+15');bloed(q.x,q.y,'#d8c04a');beep(520)}
-  for(const q of rivalen.slice().sort((a,b)=>afst(a,me)-afst(b,me)))if(!me.raakR&&nieuw(q,q.d.r*.7)){me.raakR=true;me.gev=4;q.hp-=kracht();q.raak=.2;const h=Math.atan2(q.y-me.y,q.x-me.x);beweeg(q,h,t==='stoot'?70:t==='bijt'?24:48,1,q.d.r);G.shake=7;bloed(q.x,q.y,'#c2321f');floater(q.x,q.y-q.d.r,'-'+Math.round(kracht()),'#ff8a70');
+  for(const q of rivalen.slice().sort((a,b)=>afst(a,me)-afst(b,me)))if((!me.raakR||!['trex','raptor'].includes(me.d.id))&&nieuw(q,q.d.r*.7)){me.raakR=true;me.gev=4;q.hp-=kracht();q.raak=.2;const h=Math.atan2(q.y-me.y,q.x-me.x);beweeg(q,h,t==='stoot'?70:t==='bijt'?24:48,1,q.d.r);G.shake=7;bloed(q.x,q.y,'#c2321f');floater(q.x,q.y-q.d.r,'-'+Math.round(kracht()),'#ff8a70');
     if(q.hp<=0){karkassen.push({x:q.x,y:q.y,a:q.a+.35,d:q.d,t:3});G.punten+=60;me.eten=Math.min(100,me.eten+20);toast(q.d.n+' verslagen! +60');brul(90)}}
   if(dief&&raakbaar()&&nieuw(dief,dief.soort==='trex'?38:16))raakDief();
   prooien=prooien.filter(q=>q.hp>0);rivalen=rivalen.filter(q=>q.hp>0);
@@ -492,9 +495,9 @@ function update(dt){
   const l=Math.min(1,Math.hypot(dx,dy));
   const sprint=(sprintKnop||heeft('ShiftLeft','ShiftRight'))&&me.en>.05&&l>.15;
   me.en=sprint?Math.max(0,me.en-dt):Math.min(3,me.en+dt*.4);
-  if(act==='stoot'){beweeg(me,me.a,330,dt,me.d.r);me.stap+=dt*22;parts.push({x:me.x-Math.cos(me.a)*me.d.r,y:me.y-Math.sin(me.a)*me.d.r,vx:rr(-30,30),vy:rr(-30,30),l:.4,c:'#a89468',r:rr(4,8)})}
+  if(act==='stoot'){beweeg(me,me.a,330,dt,me.d.r);me.stap+=dt*22;stof(.4,30)}
   else if(l>.15){if(!act)me.a+=clamp(angDiff(me.a,Math.atan2(dy,dx)),-7*dt,7*dt);const v=snelheid()*l*(sprint?1.5:1)*(inWater(me)?.6:1);beweeg(me,me.a,v,dt,me.d.r);me.stap+=v*dt/14;
-    if(sprint&&Math.random()<.5)parts.push({x:me.x-Math.cos(me.a)*me.d.r,y:me.y-Math.sin(me.a)*me.d.r,vx:rr(-20,20),vy:rr(-20,20),l:.5,c:'#a89468',r:rr(4,8)})}
+    if(sprint&&Math.random()<.5)stof(.5,20)}
   if(act){me.att-=dt;treffers(act,clamp(1-me.att/DUUR[act],0,1))}
   for(const k of karkassen){k.t-=dt;if(k.t>0&&afst(me,k)<me.d.r+k.d.r*.7){k.t=0;k.gegeten=1;me.eten=Math.min(100,me.eten+50);me.hp=Math.min(maxHp(),me.hp+30);bloed(k.x,k.y,'#c2321f',10);beep(420,.12,'triangle')}}karkassen=karkassen.filter(k=>k.t>0);
   me.eten=Math.max(0,me.eten-dt*1.1);if(me.eten<=0)me.hp-=dt*4;
@@ -536,10 +539,10 @@ function update(dt){
 /* ---------- zichtbare upgrades: bionics, pantser, rijder met geweer ---------- */
 function staal(x,x0,y0,x1,y1){const g=x.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'#5d6872');g.addColorStop(.45,'#c9d3db');g.addColorStop(1,'#4a535c');return g}
 function gear(x,d,stap,att){
-  if(!(lv.snel||lv.sterk||lv.taai||lv.draag))return;
+  if(!(lv.taai||lv.draag))return;
   const id=d.id,sp=ruggengraat(id,stap,att),twee=id==='trex'||id==='raptor',s=Math.sin(stap),at=dd=>sp.reduce((a,q)=>Math.abs(q.d-dd)<Math.abs(a.d-dd)?q:a),breed=Math.max(...PROFIEL[id].map(q=>q[1]));
   x.save();x.lineJoin='round';x.lineCap='round';
-  if(lv.snel){
+  if(0&&lv.snel){
     const poten=twee?[1,-1].map(z=>[-8,z*16,-3+s*z*10,z*(id==='raptor'?17:22)]):[[13,breed,1],[13,-breed,-1],[-17,breed,-1],[-17,-breed,1]].map(([hx,hy,f])=>[hx,hy,hx+3+s*f*7,hy+Math.sign(hy)*5]);
     for(const [hx,hy,fx,fy] of poten){
       const pad=()=>{x.beginPath();x.moveTo(hx,hy*.4);x.quadraticCurveTo(hx-5,hy,fx,fy)};
@@ -560,7 +563,7 @@ function gear(x,d,stap,att){
       x.restore()}
     if(lv.taai>=3){const q=at(24),w=q.w;x.fillStyle=staal(x,0,-w,0,w);x.strokeStyle='#14181b';x.lineWidth=1;x.beginPath();x.moveTo(q.x-5,-w*.8);x.lineTo(q.x+8,-w*.5);x.lineTo(q.x+8,w*.5);x.lineTo(q.x-5,w*.8);x.closePath();x.fill();x.stroke()}
   }
-  if(lv.sterk){
+  if(0&&lv.sterk){
     const n=sp[sp.length-1],b=at(n.d-13),wk=b.w*.95;
     x.fillStyle=staal(x,0,-wk,0,wk);x.strokeStyle='#14181b';x.lineWidth=1;x.beginPath();x.moveTo(n.x+1.5,-n.w*.7);x.lineTo(n.x-13,-wk);x.lineTo(n.x-13,wk);x.lineTo(n.x+1.5,n.w*.7);x.closePath();x.fill();x.stroke();
     x.strokeStyle='#3de0ff';x.lineWidth=1;x.beginPath();x.moveTo(n.x-12,0);x.lineTo(n.x,0);x.stroke();
@@ -715,11 +718,12 @@ function wereld(){
   nest(me.thuis,me.uit);scherven.forEach((e,i)=>{ctx.globalAlpha=clamp(e.t/2,0,1);scherf(e.x,e.y,i);ctx.globalAlpha=1});tekenNesten(nesten,zicht);bewoners(eieren,prooien,rivalen,zicht);
   poortAchter(ctx,P?P.open:0);
   ctx.strokeStyle='#ffe08acc';ctx.lineWidth=3;ctx.beginPath();ctx.arc(me.x,me.y,me.d.r+12,0,TAU);ctx.stroke();
+  for(const p of parts)if(p.o){ctx.globalAlpha=clamp(p.l*1.6,0,.8);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill()}ctx.globalAlpha=1;
   dinoOpKaart(ctx,me,me.d,aanvalNu(me));effect(ctx,me,me.d,aanvalNu(me));
   if(me.gev>0&&G.state==='play'){const w=60,x0=me.x-w/2,y0=me.y-me.d.r-30;ctx.globalAlpha=Math.min(1,me.gev);ctx.fillStyle='#000a';ctx.fillRect(x0-1,y0-1,w+2,9);ctx.fillStyle=me.hp/maxHp()>.35?'#5ad65a':'#e8503a';ctx.fillRect(x0,y0,w*clamp(me.hp/maxHp(),0,1),7);ctx.globalAlpha=1}
   for(let i=0;i<me.draag;i++)tekenEi(ctx,me.x+(i-(me.draag-1)/2)*20,me.y-me.d.r-28,.85);
   if(dief&&dief.soort!=='ptero')tekenDief();
-  for(const p of parts){ctx.globalAlpha=clamp(p.l*2,0,1);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill()}ctx.globalAlpha=1;
+  for(const p of parts){if(p.o)continue;ctx.globalAlpha=clamp(p.l*2,0,1);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill()}ctx.globalAlpha=1;
   kruinen(veld,zicht);
   if(P){ctx.save();ctx.translate(W,0);kruinen(P.nieuw.veld,venster(W));ctx.restore()}
   poortVoor(ctx,P?P.open:0);
@@ -826,7 +830,7 @@ $('infoMenu').onclick=()=>{G.state='menu';$('resRow').style.display='none';toon(
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.state==='play'&&!G.paused)openMenu()});
 
 /* ---------- updatecontrole (GitHub Pages) ---------- */
-const VERSIE=49,BESTANDEN=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
+const VERSIE=50,BESTANDEN=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
 let updVraag=false,updNieuw=0;
 $('versie').textContent='Versie '+VERSIE;
 async function controleerUpdate(){
